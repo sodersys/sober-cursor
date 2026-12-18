@@ -154,21 +154,19 @@ class Focus:
         except error.XError:
             self.size, self._frame = (0, 0), None
 
-    def pointer_over_target(self):
-        """Root (x, y) of the pointer if it is over the target, else None."""
+    def pointer(self):
+        """((x, y) on the root, is it over the target, is right held), or None."""
         try:
             p = self.target.win.query_pointer()
-            if not (p.same_screen and 0 <= p.win_x < self.size[0]
-                    and 0 <= p.win_y < self.size[1]):
-                return None
-            # Another X11 window may be on top. (Wayland windows don't show up
-            # here; see Controller.left_window.)
-            if self.root.query_pointer().child != self._frame:
-                return None
+            over = (p.same_screen and 0 <= p.win_x < self.size[0]
+                    and 0 <= p.win_y < self.size[1]
+                    # Another X11 window may be on top. (Wayland windows don't
+                    # show up here; see Controller.left_window.)
+                    and self.root.query_pointer().child == self._frame)
         except error.XError:
             return None
         self.origin = (p.root_x - p.win_x, p.root_y - p.win_y)
-        return p.root_x, p.root_y
+        return (p.root_x, p.root_y), bool(over), bool(p.mask & X.Button3Mask)
 
     def drain(self):
         """Yield "focus", "geometry" or "hotkey" for pending events."""

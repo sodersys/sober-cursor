@@ -67,6 +67,46 @@ class Overlay(QWidget):
             QPainter(self).drawImage(self.spot.topLeft(), self.image)
 
 
+class DragLock:
+    """Holds the cursor where a right-drag began, as Roblox does.
+
+    Roblox locks the pointer while right-dragging, but XWayland keeps reporting
+    a drifting position. It stays wrong after release, and jumps back to where
+    the drag began only once the mouse moves again.
+    """
+
+    NEAR = 24  # px from the start that counts as having jumped back
+    GIVE_UP = 0.1  # seconds of movement without that: it was never locked
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.pin = self.released = self.moved_at = None
+        self.held = False
+
+    def update(self, pos, over, held, now):
+        """The position to draw at."""
+        pressed, self.held = held and not self.held, held
+        if pressed and over and self.pin is None:
+            self.pin = pos
+        if self.pin is None:
+            return pos
+        if held:
+            self.released = self.moved_at = None
+            return self.pin
+        if self.released is None:
+            self.released = pos
+        if pos != self.released and self.moved_at is None:
+            self.moved_at = now
+        if self.moved_at is not None:
+            near = max(abs(pos[0] - self.pin[0]), abs(pos[1] - self.pin[1])) <= self.NEAR
+            if near or now - self.moved_at > self.GIVE_UP:
+                self.pin = self.released = self.moved_at = None
+                return pos
+        return self.pin
+
+
 class Controller(QObject):
     """Decides when the overlay shows, and where."""
 
@@ -82,6 +122,7 @@ class Controller(QObject):
         self.overlay = Overlay()
         self.focus = x11.Focus()
         self.focus.skip_close_animation(int(self.overlay.winId()))
+        self.drag = DragLock()
         self.last_pos = None
         self.last_move = 0.0
         self.hotkey = (self.focus.parse_hotkey(config.hotkey)
@@ -223,19 +264,27 @@ class Controller(QObject):
             self.poll()
         else:
             self.timer.stop()
+            self.drag.reset()
             self.hide()
 
     def interval(self):
-        pos = self.focus.pointer_over_target()
-        screen = pos and QGuiApplication.screenAt(QPoint(*pos))
+        pointer = self.focus.pointer()
+        screen = pointer and QGuiApplication.screenAt(QPoint(*pointer[0]))
         screen = screen or QGuiApplication.primaryScreen()
         return max(1, int(1000 / (screen.refreshRate() or 60)))
 
     def poll(self):
-        pos = self.focus.pointer_over_target()
+        pointer = self.focus.pointer()
+        if pointer is None:
+            self.hide()
+            return
+        pos, over, right_held = pointer
+        now = time.monotonic()
+        if self.config.lock_on_right_drag:
+            pos = self.drag.update(pos, over, right_held, now)
         if pos != self.last_pos:
-            self.last_pos, self.last_move = pos, time.monotonic()
-        if pos is None or self.left_window(pos):
+            self.last_pos, self.last_move = pos, now
+        if self.drag.pin is None and (not over or self.left_window(pos)):
             self.hide()
             return
         self.overlay.move_cursor(*pos)

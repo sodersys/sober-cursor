@@ -61,6 +61,7 @@ Without a key, use a PNG path instead. Downloads are kept in `~/.cache/sober-cur
   "hotkey": "F8",
   "match": "sober",
   "hide_real_cursor": false,
+  "lock_on_right_drag": true,
   "selected": "default",
   "api_key": "",
   "cursors": {
@@ -74,6 +75,7 @@ Without a key, use a PNG path instead. Downloads are kept in `~/.cache/sober-cur
 
 - `hotkey`: for example `F8` or `Ctrl+F8`. Empty turns it off.
 - `match`: text to find in the focused window's WM_CLASS or process name. Sober's Flatpak ID always matches.
+- `lock_on_right_drag`: keep the cursor still while you right-drag the camera.
 - `hotspot`: `[x, y]` in image pixels. The default is the image centre.
 - Images are drawn at their own size, never scaled.
 
