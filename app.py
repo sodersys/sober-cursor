@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QPoint, QRect, QSize, QSocketNotifier, Qt, QTimer, pyqtSignal
+from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage
 from PyQt6.QtGui import QAction, QGuiApplication, QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import (
@@ -77,6 +78,7 @@ class Controller(QObject):
         self.config = config
         self.enabled = True
         self.status = ""
+        self.tray = None
         self.overlay = Overlay()
         self.focus = x11.Focus()
         self.focus.skip_close_animation(int(self.overlay.winId()))
@@ -378,6 +380,28 @@ class Tray(QSystemTrayIcon):
         self.setToolTip(f"Sober Cursor: {'on' if on else 'off'}")
 
 
+def tray_ready():
+    name = "org.kde.StatusNotifierWatcher"
+    ask = QDBusMessage.createMethodCall(
+        name, "/StatusNotifierWatcher", "org.freedesktop.DBus.Properties", "Get")
+    ask.setArguments([name, "IsStatusNotifierHostRegistered"])
+    reply = QDBusConnection.sessionBus().call(ask, QDBus.CallMode.Block, 500)
+    return reply.arguments() == [True]
+
+
+def show_tray(controller, panel, tries=60):
+    """Show the tray icon once Plasma's tray is up.
+
+    At login we can start before it. Qt checks for the tray only once, so
+    creating the icon too early would lose it for good.
+    """
+    if tries and not tray_ready():
+        QTimer.singleShot(500, lambda: show_tray(controller, panel, tries - 1))
+        return
+    controller.tray = Tray(controller, panel)
+    controller.tray.show()
+
+
 def listen(path, commands):
     """Serve one-word commands from `sober-cursor --toggle` and friends."""
     server = QLocalServer()
@@ -406,8 +430,7 @@ def run(config, socket_path, warning):
     app.setDesktopFileName(APP)
     controller = Controller(config)
     panel = Panel(controller, warning)
-    tray = Tray(controller, panel)
-    tray.show()
+    show_tray(controller, panel)
     controller.load_all()
     server = listen(socket_path, {
         "toggle": controller.toggle, "show": panel.toggle_visible, "quit": app.quit})
@@ -416,5 +439,6 @@ def run(config, socket_path, warning):
     print(f"Running. Toggle: {config.hotkey or '--toggle'}", flush=True)
     code = app.exec()
     server.close()
-    tray.hide()
+    if controller.tray:
+        controller.tray.hide()
     return code
