@@ -121,7 +121,7 @@ You can also set the API key with the `ROBLOX_API_KEY` environment variable. Dow
 ## Known limits
 
 - The cursor trails your real pointer by about a frame.
-- Shift-lock and first person aren't detected yet.
+- The cursor isn't locked in place for shift-lock or first person, only while right-dragging.
 - It doesn't switch cursors when the game does.
 - It hides if you leave the pointer still within 24 px of a screen edge that leads to another monitor.
 
