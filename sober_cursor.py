@@ -2,6 +2,7 @@
 
 import argparse
 import configparser
+import ctypes.util
 import os
 import select
 import socket
@@ -14,7 +15,8 @@ from config import PATH as CONFIG_PATH
 
 SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / f"{APP}.sock"
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-OVERRIDES = DATA / "flatpak/overrides" / x11.SOBER_APP_ID
+OVERRIDES = [Path("/var/lib/flatpak/overrides") / x11.SOBER_APP_ID,
+             DATA / "flatpak/overrides" / x11.SOBER_APP_ID]
 FIX = f"flatpak override --user --socket=x11 --nosocket=wayland {x11.SOBER_APP_ID}"
 
 
@@ -36,9 +38,11 @@ def sober_on_wayland():
     Sober's manifest allows Wayland and only falls back to X11, so this holds
     unless an override takes Wayland away.
     """
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        return False  # X11 session
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     try:
-        parser.read(OVERRIDES)
+        parser.read(OVERRIDES)  # the user's overrides win
     except configparser.Error:
         return False
     return "!wayland" not in parser.get("Context", "sockets", fallback="").split(";")
@@ -108,6 +112,9 @@ def main():
         config = Config()
         if args.debug_focus:
             debug_focus(config)
+        if not ctypes.util.find_library("xcb-cursor"):
+            sys.exit(f"{APP}: libxcb-cursor is missing (Debian/Ubuntu: libxcb-cursor0, "
+                     "Fedora/Arch: xcb-util-cursor)")
 
         # Force XWayland, and make one Qt pixel equal one X11 pixel.
         os.environ["QT_QPA_PLATFORM"] = "xcb"

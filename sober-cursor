@@ -1,6 +1,18 @@
 #!/bin/sh
-# Runs sober_cursor.py with the project's venv.
+# Runs sober_cursor.py, installing its dependencies into .venv on first use.
 here=$(dirname "$(readlink -f "$0")")
-py="$here/.venv/bin/python"
-[ -x "$py" ] || { echo "sober-cursor: no venv, see README.md" >&2; exit 1; }
-exec "$py" "$here/sober_cursor.py" "$@"
+venv="$here/.venv"
+
+fail() { echo "sober-cursor: $1" >&2; exit 1; }
+
+if [ ! -e "$venv/.ready" ] && ! "$venv/bin/python" -c "import PyQt6, Xlib" 2>/dev/null; then
+    python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null ||
+        fail "needs Python 3.10 or newer"
+    echo "Installing dependencies…"
+    python3 -m venv "$venv" || fail "can't create .venv (Debian/Ubuntu: install python3-venv)"
+    "$venv/bin/python" -m pip install -q --disable-pip-version-check \
+        -r "$here/requirements.txt" || fail "install failed"
+fi
+[ -e "$venv/.ready" ] || touch "$venv/.ready"
+
+exec "$venv/bin/python" "$here/sober_cursor.py" "$@"
