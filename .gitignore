@@ -1,2 +1,17 @@
+# Python
 .venv/
+venv/
 __pycache__/
+*.pyc
+
+# Local settings: can hold an API key
+config.json
+.env
+
+# Editors and system
+.vscode/
+.idea/
+*.swp
+*~
+.directory
+.DS_Store
