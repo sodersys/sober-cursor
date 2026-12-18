@@ -25,7 +25,7 @@ Draws a sharp custom cursor on top of Roblox running in [Sober](https://sober.vi
    ./sober-cursor
    ```
 
-   `./sober-cursor --install` adds it to the app menu.
+   `./sober-cursor --install` adds it to the app menu. `./sober-cursor --autostart` starts it at login; turn that off in System Settings > Autostart.
 
 ## Use
 

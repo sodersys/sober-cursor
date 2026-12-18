@@ -10,6 +10,7 @@ from pathlib import Path
 
 import x11
 from config import APP, HERE, Config, ConfigError
+from config import PATH as CONFIG_PATH
 
 SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / f"{APP}.sock"
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
@@ -62,9 +63,9 @@ def debug_focus(config):
         list(focus.drain())
 
 
-def install():
-    """Add an app menu entry."""
-    path = DATA / "applications" / f"{APP}.desktop"
+def install(folder):
+    """Add a desktop entry: an app menu item, or a login item."""
+    path = folder / f"{APP}.desktop"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("[Desktop Entry]\nType=Application\nName=Sober Cursor\n"
                     f'Exec="{HERE / APP}"\nIcon={HERE / "examples" / "crosshair.png"}\n'
@@ -79,7 +80,8 @@ def main():
                        ("show", "open or close the cursor picker"),
                        ("quit", "stop the running overlay"),
                        ("debug-focus", "print the focused window's WM_CLASS"),
-                       ("install", "add an app menu entry")):
+                       ("install", "add an app menu entry"),
+                       ("autostart", "start at login")):
         group.add_argument(f"--{flag}", action="store_true", help=text)
     args = parser.parse_args()
 
@@ -90,7 +92,10 @@ def main():
                 sys.exit("Not running.")
             return
         if args.install:
-            install()
+            install(DATA / "applications")
+            return
+        if args.autostart:
+            install(CONFIG_PATH.parents[1] / "autostart")
             return
         if not args.debug_focus and send_command("ping"):
             sys.exit("Already running.")
