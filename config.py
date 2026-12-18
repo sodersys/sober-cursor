@@ -16,7 +16,7 @@ DEFAULTS = {
     "lock_on_right_drag": True,
     "selected": "default",
     "api_key": "",
-    "cursors": {"default": str(HERE / "examples" / "crosshair.png")},
+    "cursors": {"default": "builtin:crosshair"},
 }
 
 
@@ -40,8 +40,10 @@ def _cursor(name, value):
     if type(asset_id) is int and asset_id > 0 and image is None:
         pass
     elif asset_id is None and isinstance(image, str) and image:
-        # Relative paths are relative to the config file.
-        image = PATH.parent / Path(image).expanduser()
+        if image.startswith("builtin:"):
+            image = HERE / "examples" / f"{image.removeprefix('builtin:')}.png"
+        else:  # relative to the config file
+            image = PATH.parent / Path(image).expanduser()
     else:
         raise ConfigError(f"{PATH}: cursor {name!r} needs an asset ID or a PNG path")
     if hotspot is not None:
