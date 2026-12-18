@@ -33,9 +33,11 @@ It is developed and tested on KDE Plasma (Wayland). Other desktops may work, but
 
    Sober normally uses Wayland, which doesn't let other programs see where the pointer is. You can skip this in an X11 session.
 
-2. **Download and run** sober-cursor. Run these in the folder you downloaded it to:
+2. **Download and run** sober-cursor:
 
    ```sh
+   git clone https://github.com/sodersys/sober-cursor.git
+   cd sober-cursor
    ./sober-cursor
    ```
 
@@ -135,3 +137,7 @@ flatpak override --user --reset org.vinegarhq.Sober
 ```
 
 Then delete the folder. The last command clears all of your own overrides for Sober, so skip it if you have others.
+
+## License
+
+[MIT](LICENSE)
