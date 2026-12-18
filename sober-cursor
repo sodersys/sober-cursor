@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs sober_cursor.py with the project's venv.
+here=$(dirname "$(readlink -f "$0")")
+py="$here/.venv/bin/python"
+[ -x "$py" ] || { echo "sober-cursor: no venv, see README.md" >&2; exit 1; }
+exec "$py" "$here/sober_cursor.py" "$@"
