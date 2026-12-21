@@ -182,6 +182,15 @@ class Focus:
                 # Auto-repeat sends release+press with the same timestamp.
                 yield "hotkey"
 
+    def warp(self, x, y):
+        """Move the real pointer to (x, y) on the root.
+
+        XWayland only honours this while the cursor is hidden, by locking the
+        Wayland pointer over the focused window.
+        """
+        self.root.warp_pointer(x, y)
+        self.dpy.flush()
+
     def skip_close_animation(self, wid):
         """Stop KWin fading the window out, which leaves a ghost cursor."""
         self.dpy.create_resource_object("window", wid).change_property(

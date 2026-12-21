@@ -12,7 +12,7 @@ It is only an overlay. It never modifies, injects into or reads memory from Sobe
 - Click-through, and only visible while Sober is focused
 - Tray icon for picking and adding cursors
 - Downloads cursors by Image or Decal ID
-- Holds still while you right-drag the camera
+- Holds your real pointer still while you right-drag the camera
 - Close to no CPU use when you're not playing
 
 ## Requirements
@@ -98,6 +98,7 @@ Settings are in `~/.config/sober-cursor/config.json`. Restart sober-cursor after
   "match": "sober",
   "hide_real_cursor": false,
   "lock_on_right_drag": true,
+  "lock_real_cursor": true,
   "selected": "default",
   "api_key": "",
   "cursors": {
@@ -116,6 +117,7 @@ Settings are in `~/.config/sober-cursor/config.json`. Restart sober-cursor after
 | `match` | Text to look for in the game window's class or process name |
 | `hide_real_cursor` | Hide the system cursor while ours is drawn |
 | `lock_on_right_drag` | Keep the cursor still while you turn the camera |
+| `lock_real_cursor` | Also hold the real pointer there. Needs `lock_on_right_drag`. |
 | `hotspot` | The pixel that clicks, as `[x, y]` from the image's top left |
 
 You can also set the API key with the `ROBLOX_API_KEY` environment variable. Downloaded images are kept in `~/.cache/sober-cursor/`.

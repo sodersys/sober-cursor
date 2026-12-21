@@ -123,6 +123,7 @@ class Controller(QObject):
         self.focus = x11.Focus()
         self.focus.skip_close_animation(int(self.overlay.winId()))
         self.drag = DragLock()
+        self.locked = False  # holding the real pointer still
         self.last_pos = None
         self.last_move = 0.0
         self.hotkey = (self.focus.parse_hotkey(config.hotkey)
@@ -265,6 +266,7 @@ class Controller(QObject):
         else:
             self.timer.stop()
             self.drag.reset()
+            self.locked = False
             self.hide()
 
     def interval(self):
@@ -278,17 +280,26 @@ class Controller(QObject):
         if pointer is None:
             self.hide()
             return
-        pos, over, right_held = pointer
+        real, over, right_held = pointer
         now = time.monotonic()
+        pos = real
         if self.config.lock_on_right_drag:
-            pos = self.drag.update(pos, over, right_held, now)
+            pos = self.drag.update(real, over, right_held, now)
+        was_locked = self.locked
+        self.locked = (self.config.lock_real_cursor and right_held
+                       and self.drag.pin is not None)
+        if self.locked or was_locked:
+            # Hidden first: XWayland ignores warps while the cursor shows.
+            self.focus.hide_system_cursor(True)
+            if real != self.drag.pin and self.drag.pin is not None:
+                self.focus.warp(*self.drag.pin)
         if pos != self.last_pos:
             self.last_pos, self.last_move = pos, now
         if self.drag.pin is None and (not over or self.left_window(pos)):
             self.hide()
             return
         self.overlay.move_cursor(*pos)
-        self.focus.hide_system_cursor(self.config.hide_real_cursor)
+        self.focus.hide_system_cursor(self.config.hide_real_cursor or self.locked)
 
     def left_window(self, pos):
         """Guess whether the pointer has moved off Sober onto a Wayland surface.

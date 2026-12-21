@@ -14,6 +14,7 @@ DEFAULTS = {
     "match": "sober",
     "hide_real_cursor": False,
     "lock_on_right_drag": True,
+    "lock_real_cursor": True,
     "selected": "default",
     "api_key": "",
     "cursors": {"default": "builtin:crosshair"},
@@ -79,6 +80,7 @@ class Config:
         self.match = values["match"]
         self.hide_real_cursor = values["hide_real_cursor"]
         self.lock_on_right_drag = values["lock_on_right_drag"]
+        self.lock_real_cursor = values["lock_real_cursor"]
         self.selected = values["selected"]
         self.api_key = os.environ.get("ROBLOX_API_KEY") or values["api_key"]
         self.cursors = {n: _cursor(n, v) for n, v in values["cursors"].items()}
